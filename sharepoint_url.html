@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+
+<title>Convertisseur SharePoint</title>
+
+<style>
+
+:root{
+    --bg:#f5f7fa;
+    --card:#ffffff;
+    --text:#1f2937;
+    --border:#d1d5db;
+    --primary:#2563eb;
+    --primary-hover:#1d4ed8;
+    --success:#16a34a;
+    --error:#dc2626;
+    --shadow:0 10px 30px rgba(0,0,0,.08);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root{
+        --bg:#0f172a;
+        --card:#1e293b;
+        --text:#f1f5f9;
+        --border:#334155;
+        --primary:#3b82f6;
+        --primary-hover:#60a5fa;
+        --success:#22c55e;
+        --error:#ef4444;
+        --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:40px 20px;
+    font-family:"Segoe UI", Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+}
+
+.card{
+    background:var(--card);
+    border-radius:20px;
+    padding:32px;
+    box-shadow:var(--shadow);
+}
+
+h1{
+    margin-top:0;
+    margin-bottom:8px;
+    font-size:2rem;
+}
+
+.subtitle{
+    color:#6b7280;
+    margin-bottom:24px;
+}
+
+@media (prefers-color-scheme: dark) {
+    .subtitle{
+        color:#94a3b8;
+    }
+}
+
+label{
+    display:block;
+    margin-bottom:10px;
+    font-weight:600;
+}
+
+textarea{
+    width:100%;
+    min-height:160px;
+    padding:15px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--bg);
+    color:var(--text);
+    resize:vertical;
+    font-size:14px;
+    font-family:inherit;
+}
+
+textarea:focus{
+    outline:none;
+    border-color:var(--primary);
+}
+
+.actions{
+    display:flex;
+    gap:12px;
+    margin-top:16px;
+}
+
+button{
+    border:none;
+    border-radius:10px;
+    padding:12px 18px;
+    background:var(--primary);
+    color:white;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:600;
+}
+
+button:hover{
+    background:var(--primary-hover);
+}
+
+.result{
+    margin-top:30px;
+    padding:20px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--bg);
+}
+
+.result-title{
+    font-weight:600;
+    margin-bottom:10px;
+}
+
+.result a{
+    color:var(--primary);
+    text-decoration:none;
+    word-break:break-all;
+}
+
+.result a:hover{
+    text-decoration:underline;
+}
+
+.success{
+    margin-top:10px;
+    color:var(--success);
+    display:none;
+}
+
+.error{
+    margin-top:15px;
+    color:var(--error);
+    display:none;
+}
+
+.footer{
+    margin-top:20px;
+    font-size:12px;
+    opacity:.7;
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="card">
+
+        <h1>📁 Convertisseur d'URL SharePoint</h1>
+
+        <div class="subtitle">
+            Transforme les liens SharePoint de type <strong>AllItems.aspx</strong> en liens directs vers le dossier.
+        </div>
+
+        <label for="sourceUrl">
+            URL SharePoint à convertir
+        </label>
+
+        <textarea
+            id="sourceUrl"
+            placeholder="Collez ici votre lien SharePoint..."
+        ></textarea>
+
+        <div class="actions">
+            <button onclick="convertUrl()">
+                Convertir
+            </button>
+
+            <button onclick="copyResult()">
+                📋 Copier le résultat
+            </button>
+        </div>
+
+        <div id="errorBox" class="error"></div>
+
+        <div class="result">
+            <div class="result-title">Résultat</div>
+
+            <a id="resultLink" target="_blank"></a>
+
+            <div id="successMsg" class="success">
+                ✅ URL copiée dans le presse-papiers
+            </div>
+        </div>
+
+        <div class="footer">
+            Compatible avec les URLs SharePoint contenant le paramètre <code>id=</code>.
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+function convertUrl() {
+
+    const errorBox = document.getElementById("errorBox");
+    errorBox.style.display = "none";
+    errorBox.textContent = "";
+
+    const input = document
+        .getElementById("sourceUrl")
+        .value
+        .trim();
+
+    try {
+
+        if (!input) {
+            throw new Error("Veuillez saisir une URL.");
+        }
+
+        if (!input.includes("sharepoint.com")) {
+            throw new Error("Cette URL ne semble pas être une URL SharePoint.");
+        }
+
+        const idMatch = input.match(/[?&]id=([^&]+)/i);
+
+        if (!idMatch) {
+            throw new Error("Paramètre 'id' introuvable.");
+        }
+
+        const originMatch = input.match(/^(https:\/\/[^\/]+)/i);
+
+        if (!originMatch) {
+            throw new Error("Impossible d'identifier le domaine SharePoint.");
+        }
+
+        const origin = originMatch[1];
+
+        const decodedPath = decodeURIComponent(idMatch[1]);
+
+        const finalUrl =
+            origin +
+            encodeURI(decodedPath) +
+            (decodedPath.endsWith("/") ? "" : "/");
+
+        const link = document.getElementById("resultLink");
+
+        link.href = finalUrl;
+        link.textContent = finalUrl;
+
+    }
+    catch(error) {
+
+        errorBox.textContent = error.message;
+        errorBox.style.display = "block";
+    }
+}
+
+async function copyResult() {
+
+    const text =
+        document.getElementById("resultLink").textContent;
+
+    if (!text) {
+        return;
+    }
+
+    try {
+
+        await navigator.clipboard.writeText(text);
+
+        const success =
+            document.getElementById("successMsg");
+
+        success.style.display = "block";
+
+        setTimeout(() => {
+            success.style.display = "none";
+        }, 2000);
+
+    }
+    catch {
+        alert("Impossible de copier dans le presse-papiers.");
+    }
+}
+
+document
+    .getElementById("sourceUrl")
+    .addEventListener("keydown", function(event){
+
+        if(event.ctrlKey && event.key === "Enter"){
+            convertUrl();
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
