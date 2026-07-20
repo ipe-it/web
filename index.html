@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPE IT - Pages disponibles</title>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg: #f6f8fa;
+      --bg-gradient-1: #eff6ff;
+      --bg-gradient-2: #f8fafc;
+      --card: rgba(255, 255, 255, 0.88);
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: #e5e7eb;
+      --link-bg: #ffffff;
+      --link-bg-hover: #f8fbff;
+      --shadow: rgba(15, 23, 42, 0.08);
+      --link-shadow: rgba(37, 99, 235, 0.12);
+      --error-text: #991b1b;
+      --error-bg: #fee2e2;
+      --error-border: #fecaca;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #020617;
+        --bg-gradient-1: #0f172a;
+        --bg-gradient-2: #111827;
+        --card: rgba(15, 23, 42, 0.9);
+        --text: #f9fafb;
+        --muted: #9ca3af;
+        --accent: #60a5fa;
+        --accent-hover: #93c5fd;
+        --border: #1f2937;
+        --link-bg: rgba(17, 24, 39, 0.9);
+        --link-bg-hover: rgba(30, 41, 59, 0.95);
+        --shadow: rgba(0, 0, 0, 0.35);
+        --link-shadow: rgba(96, 165, 250, 0.18);
+        --error-text: #fecaca;
+        --error-bg: rgba(127, 29, 29, 0.35);
+        --error-border: rgba(248, 113, 113, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, var(--bg-gradient-1), transparent 34%),
+        linear-gradient(135deg, var(--bg), var(--bg-gradient-2));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    main {
+      width: 100%;
+      max-width: 760px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 12px 30px var(--shadow);
+      padding: 32px;
+      backdrop-filter: blur(14px);
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      letter-spacing: -0.03em;
+    }
+
+    p {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    li a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--link-bg);
+      transition:
+        transform 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        background 0.15s ease;
+    }
+
+    li a:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: var(--link-bg-hover);
+      box-shadow: 0 8px 20px var(--link-shadow);
+    }
+
+    li a:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .page-name {
+      font-weight: 650;
+    }
+
+    .page-path {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      color: var(--error-text);
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      padding: 12px 14px;
+      border-radius: 10px;
+    }
+
+    footer {
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    @media (max-width: 560px) {
+      main {
+        padding: 24px;
+      }
+
+      li a {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .page-path {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>Pages disponibles</h1>
+    <p>
+      Cette page liste automatiquement les fichiers HTML publiés dans le dépôt GitHub.
+    </p>
+
+    <div id="status" class="status">Chargement des pages...</div>
+    <ul id="pages"></ul>
+
+    <footer>
+      Site GitHub Pages : https://ipe-it.github.io/web/
+    </footer>
+  </main>
+
+  <script>
+    const owner = "ipe-it";
+    const repo = "web";
+    const branch = "main";
+
+    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`;
+    const siteBaseUrl = "https://ipe-it.github.io/web/";
+
+    const statusElement = document.getElementById("status");
+    const pagesElement = document.getElementById("pages");
+
+    function formatPageName(path) {
+      const fileName = path.split("/").pop();
+      return fileName
+        .replace(".html", "")
+        .replace(/[-_]/g, " ")
+        .replace(/\b\w/g, letter => letter.toUpperCase());
+    }
+
+    function createPageLink(file) {
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+
+      const encodedPath = file.path
+        .split("/")
+        .map(part => encodeURIComponent(part))
+        .join("/");
+
+      link.href = siteBaseUrl + encodedPath;
+      link.target = "_self";
+
+      link.innerHTML = `
+        <span class="page-name">${formatPageName(file.path)}</span>
+        <span class="page-path">${file.path}</span>
+      `;
+
+      li.appendChild(link);
+      return li;
+    }
+
+    async function loadPages() {
+      try {
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+          throw new Error(`Erreur API GitHub : ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        const htmlFiles = data.tree
+          .filter(file =>
+            file.type === "blob" &&
+            file.path.endsWith(".html") &&
+            file.path.toLowerCase() !== "index.html"
+          )
+          .sort((a, b) => a.path.localeCompare(b.path, "fr"));
+
+        pagesElement.innerHTML = "";
+
+        if (htmlFiles.length === 0) {
+          statusElement.textContent = "Aucune autre page HTML trouvée.";
+          return;
+        }
+
+        htmlFiles.forEach(file => {
+          pagesElement.appendChild(createPageLink(file));
+        });
+
+        statusElement.textContent = `${htmlFiles.length} page(s) trouvée(s).`;
+      } catch (error) {
+        console.error(error);
+
+        statusElement.innerHTML = `
+          <div class="error">
+            Impossible de charger automatiquement les pages pour le moment.
+            Vérifie que le dépôt est public et que la branche "${branch}" existe.
+          </div>
+        `;
+      }
+    }
+
+    loadPages();
+  </script>
+</body>
+</html>
